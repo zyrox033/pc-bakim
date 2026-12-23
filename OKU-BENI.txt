@@ -1,0 +1,11 @@
+PC BAKIM - Sakir
+
+Kullanim:
+1. PC-Bakim-Baslat.bat dosyasina cift tikla.
+2. Once "PC Durumu" ve "Uygulama Guncellemeleri" dugmelerini kullan.
+3. Guncelleme, temizlik ve geri yukleme noktasinda uygulama onay sorar.
+
+Notlar:
+- Windows guncellemeleri Windows Update ekranindan yapilir.
+- Surucu guncellemeleri Windows Update > Gelismis secenekler > Istege bagli guncellemeler bolumunde olabilir.
+- Ekran karti surucusu icin NVIDIA/AMD/Intel uygulamasini da kontrol et.

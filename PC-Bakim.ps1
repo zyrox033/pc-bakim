@@ -1,0 +1,143 @@
+﻿Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "PC Bakim - Sakir"
+$form.Size = New-Object System.Drawing.Size(980,760)
+$form.StartPosition = "CenterScreen"
+$form.BackColor = [System.Drawing.Color]::FromArgb(18,24,32)
+$form.ForeColor = [System.Drawing.Color]::FromArgb(245,240,230)
+$form.Font = New-Object System.Drawing.Font("Segoe UI",10)
+
+$title = New-Object System.Windows.Forms.Label
+$title.Text = "PC BAKIM"
+$title.Font = New-Object System.Drawing.Font("Segoe UI",22,[System.Drawing.FontStyle]::Bold)
+$title.ForeColor = [System.Drawing.Color]::FromArgb(64,224,208)
+$title.Location = New-Object System.Drawing.Point(24,18)
+$title.AutoSize = $true
+$form.Controls.Add($title)
+
+$sub = New-Object System.Windows.Forms.Label
+$sub.Text = "Guncellemeler, disk, baslangic programlari ve PC sagligi tek yerde."
+$sub.Location = New-Object System.Drawing.Point(26,58)
+$sub.AutoSize = $true
+$form.Controls.Add($sub)
+
+$log = New-Object System.Windows.Forms.TextBox
+$log.Multiline = $true
+$log.ScrollBars = "Vertical"
+$log.ReadOnly = $true
+$log.Location = New-Object System.Drawing.Point(24,500)
+$log.Size = New-Object System.Drawing.Size(916,200)
+$log.BackColor = [System.Drawing.Color]::FromArgb(36,33,30)
+$log.ForeColor = [System.Drawing.Color]::FromArgb(245,240,230)
+$form.Controls.Add($log)
+
+function Yaz($metin) {
+  $log.AppendText("[$([DateTime]::Now.ToString('HH:mm:ss'))] $metin`r`n")
+  $log.SelectionStart = $log.Text.Length
+  $log.ScrollToCaret()
+  [System.Windows.Forms.Application]::DoEvents()
+}
+function Onay($mesaj) {
+  return [System.Windows.Forms.MessageBox]::Show($mesaj,"Onay",[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Question) -eq "Yes"
+}
+function Calistir($baslik,$komut) {
+  Yaz "$baslik basladi..."
+  try {
+    $cikti = & powershell -NoProfile -ExecutionPolicy Bypass -Command $komut 2>&1 | Out-String
+    if ($cikti.Trim()) { Yaz $cikti.Trim() }
+    Yaz "$baslik bitti."
+  } catch { Yaz "Hata: $($_.Exception.Message)" }
+}
+
+$buttons = @(
+  @{Text="PC Durumu"; X=24; Y=96; Action={
+    Calistir "PC durumu" "Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,@{n='Bos RAM GB';e={[math]::Round(`$_.FreePhysicalMemory/1MB,1)}},@{n='Toplam RAM GB';e={[math]::Round(`$_.TotalVisibleMemorySize/1MB,1)}} | Format-List; Get-PSDrive -PSProvider FileSystem | Select-Object Name,@{n='Bos GB';e={[math]::Round(`$_.Free/1GB,1)}},@{n='Kullanilan GB';e={[math]::Round(`$_.Used/1GB,1)}} | Format-Table -AutoSize"
+  }},
+  @{Text="Uygulama Guncellemeleri"; X=340; Y=96; Action={
+    if (Get-Command winget -ErrorAction SilentlyContinue) { Calistir "Uygulama guncelleme kontrolu" "winget upgrade --include-unknown" }
+    else { Yaz "winget bulunamadi. Microsoft Store'dan App Installer kurulmali." }
+  }},
+  @{Text="Hepsini Guncelle"; X=656; Y=96; Action={
+    if (Onay "Bulunan tum uygulama guncellemeleri kurulsun mu?") {
+      Calistir "Tum uygulamalar guncelleniyor" "winget upgrade --all --include-unknown --accept-package-agreements --accept-source-agreements"
+    }
+  }},
+  @{Text="Windows Update Ac"; X=24; Y=156; Action={ Start-Process "ms-settings:windowsupdate"; Yaz "Windows Update ekrani acildi." }},
+  @{Text="Surucu Durumu"; X=340; Y=156; Action={
+    Calistir "Surucu kontrolu" "Get-CimInstance Win32_PnPEntity | Where-Object {`$_.ConfigManagerErrorCode -ne 0} | Select-Object Name,ConfigManagerErrorCode | Format-Table -AutoSize; if (-not (Get-CimInstance Win32_PnPEntity | Where-Object {`$_.ConfigManagerErrorCode -ne 0})) {'Sorunlu surucu gorunmuyor.'}"
+  }},
+  @{Text="Baslangic Programlari"; X=656; Y=156; Action={
+    Calistir "Baslangic programlari" "Get-CimInstance Win32_StartupCommand | Select-Object Name,Command,Location | Format-Table -AutoSize"
+  }},
+  @{Text="Gecici Dosyalari Temizle"; X=24; Y=216; Action={
+    if (Onay "Gecici dosyalar silinsin mi? Acik programlar etkilenebilir.") {
+      Calistir "Gecici dosya temizligi" "Remove-Item -Path `$env:TEMP\* -Recurse -Force -ErrorAction SilentlyContinue; Clear-RecycleBin -Force -ErrorAction SilentlyContinue; 'Temizlik tamamlandi.'"
+    }
+  }},
+  @{Text="Disk Temizligi Ac"; X=340; Y=216; Action={ Start-Process cleanmgr; Yaz "Disk Temizligi acildi." }},
+  @{Text="Geri Yukleme Noktasi"; X=656; Y=216; Action={
+    if (Onay "Geri yukleme noktasi olusturulsun mu? Yonetici izni gerekebilir.") {
+      Calistir "Geri yukleme noktasi" "Checkpoint-Computer -Description 'PC Bakim' -RestorePointType MODIFY_SETTINGS; 'Olusturuldu.'"
+    }
+  }},
+  @{Text="BIOS Bilgisi ve Guncelleme"; X=24; Y=286; Action={
+    Calistir "BIOS bilgisi" "Get-CimInstance Win32_BIOS | Select-Object Manufacturer,SMBIOSBIOSVersion,ReleaseDate | Format-List; Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer,Product | Format-List"
+    $board = Get-CimInstance Win32_BaseBoard
+    $uretici = $board.Manufacturer
+    $model = $board.Product
+    Yaz "Anakart: $uretici $model"
+    $url = $null
+    if ($uretici -match "ASUS") { $url = "https://www.asus.com/support/download-center/" }
+    elseif ($uretici -match "MSI|Micro-Star") { $url = "https://www.msi.com/support/download" }
+    elseif ($uretici -match "Gigabyte") { $url = "https://www.gigabyte.com/Support" }
+    elseif ($uretici -match "ASRock") { $url = "https://www.asrock.com/support/index.asp" }
+    elseif ($uretici -match "Dell") { $url = "https://www.dell.com/support/home" }
+    elseif ($uretici -match "HP|Hewlett") { $url = "https://support.hp.com/drivers" }
+    elseif ($uretici -match "Lenovo") { $url = "https://pcsupport.lenovo.com" }
+    if ($url -and (Onay "$uretici $model icin resmi destek sayfasi acilsin mi? Model adini orada aratip BIOS bolumunden indireceksin.")) {
+      Start-Process $url
+      Yaz "Resmi destek sayfasi acildi. Model: $model"
+    } elseif (-not $url) {
+      Yaz "Uretici taninamadi: $uretici. Modeli bana yaz, dogru sayfayi bulayim."
+    }
+  }},
+  @{Text="Virus Tara"; X=340; Y=286; Action={
+    if (Onay "Windows Defender hizli tarama baslasin mi?") {
+      Calistir "Virus taramasi" "Start-MpScan -ScanType QuickScan; Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,QuickScanEndTime | Format-List"
+    }
+  }},
+  @{Text="Arka Plan Uygulamalarini Kapat"; X=656; Y=286; Action={
+    Start-Process "ms-settings:privacy-backgroundapps"
+    Yaz "Arka plan uygulamalari ekrani acildi. Gereksizleri kapat."
+    Calistir "Baslangic programlari" "Get-CimInstance Win32_StartupCommand | Select-Object Name,Command | Format-Table -AutoSize"
+  }},
+  @{Text="Tam Virus Taramasi"; X=24; Y=356; Action={
+    if (Onay "Tam tarama uzun surebilir. Baslasin mi?") {
+      Calistir "Tam virus taramasi" "Start-MpScan -ScanType FullScan; 'Tam tarama bitti.'"
+    }
+  }},
+  @{Text="Windows Guvenligi Ac"; X=340; Y=356; Action={ Start-Process "windowsdefender:"; Yaz "Windows Guvenligi acildi." }},
+  @{Text="Gorev Yoneticisi"; X=656; Y=356; Action={ Start-Process taskmgr; Yaz "Gorev Yoneticisi acildi." }},
+  @{Text="Uygulamayi Guncelle"; X=24; Y=426; Action={
+    Yaz "Guncelleme kontrolu: GitHub deposu baglaninca tek tikla guncellenecek."
+    Yaz "Simdilik yeni surumu Noor'dan iste; depo kurulunca zip indirme bitecek."
+  }}
+)
+
+foreach ($b in $buttons) {
+  $btn = New-Object System.Windows.Forms.Button
+  $btn.Text = $b.Text
+  $btn.Location = New-Object System.Drawing.Point($b.X,$b.Y)
+  $btn.Size = New-Object System.Drawing.Size(292,52)
+  $btn.BackColor = [System.Drawing.Color]::FromArgb(64,224,208)
+  $btn.ForeColor = [System.Drawing.Color]::FromArgb(18,24,32)
+  $btn.FlatStyle = "Flat"
+  $btn.Font = New-Object System.Drawing.Font("Segoe UI",10,[System.Drawing.FontStyle]::Bold)
+  $btn.Add_Click($b.Action)
+  $form.Controls.Add($btn)
+}
+
+Yaz "Hazir. Once PC Durumu ve Uygulama Guncellemeleri ile basla."
+[void]$form.ShowDialog()
