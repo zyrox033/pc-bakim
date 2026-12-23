@@ -121,8 +121,16 @@ $buttons = @(
   @{Text="Windows Guvenligi Ac"; X=340; Y=356; Action={ Start-Process "windowsdefender:"; Yaz "Windows Guvenligi acildi." }},
   @{Text="Gorev Yoneticisi"; X=656; Y=356; Action={ Start-Process taskmgr; Yaz "Gorev Yoneticisi acildi." }},
   @{Text="Uygulamayi Guncelle"; X=24; Y=426; Action={
-    Yaz "Guncelleme kontrolu: GitHub deposu baglaninca tek tikla guncellenecek."
-    Yaz "Simdilik yeni surumu Noor'dan iste; depo kurulunca zip indirme bitecek."
+    if (Onay "Uygulama GitHub'dan guncellensin mi?") {
+      try {
+        $url = "https://raw.githubusercontent.com/zyrox033/pc-bakim/main/PC-Bakim.ps1"
+        $hedef = Join-Path $PSScriptRoot "PC-Bakim-yeni.ps1"
+        Invoke-WebRequest -Uri $url -OutFile $hedef -UseBasicParsing
+        Copy-Item $hedef (Join-Path $PSScriptRoot "PC-Bakim.ps1") -Force
+        Remove-Item $hedef -Force
+        Yaz "Guncelleme tamam. Uygulamayi kapatip tekrar ac."
+      } catch { Yaz "Guncelleme hatasi: $($_.Exception.Message)" }
+    }
   }}
 )
 
