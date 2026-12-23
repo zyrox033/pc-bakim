@@ -109,9 +109,14 @@ $buttons = @(
     }
   }},
   @{Text="Arka Plan Uygulamalarini Kapat"; X=656; Y=286; Action={
-    Start-Process "ms-settings:privacy-backgroundapps"
-    Yaz "Arka plan uygulamalari ekrani acildi. Gereksizleri kapat."
-    Calistir "Baslangic programlari" "Get-CimInstance Win32_StartupCommand | Select-Object Name,Command | Format-Table -AutoSize"
+    if (Onay "Arka planda calisan uygulamalar kapatilsin mi? Mesajlasma ve oyun uygulamalarinin bildirimleri gecikebilir.") {
+      Calistir "Arka plan uygulamalari kapatiliyor" "New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Name GlobalUserDisabled -Value 1; New-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Force | Out-Null; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name BackgroundAppGlobalToggle -Value 0; 'Arka plan uygulamalari kapatildi. Degisiklik icin oturumu kapatip acman gerekebilir.'"
+    }
+  }},
+  @{Text="Arka Plan Uygulamalarini Ac"; X=340; Y=426; Action={
+    if (Onay "Arka plan uygulamalari tekrar acilsin mi?") {
+      Calistir "Arka plan uygulamalari aciliyor" "Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications' -Name GlobalUserDisabled -Value 0 -ErrorAction SilentlyContinue; Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' -Name BackgroundAppGlobalToggle -Value 1 -ErrorAction SilentlyContinue; 'Arka plan uygulamalari acildi.'"
+    }
   }},
   @{Text="Tam Virus Taramasi"; X=24; Y=356; Action={
     if (Onay "Tam tarama uzun surebilir. Baslasin mi?") {
