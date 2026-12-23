@@ -1,6 +1,7 @@
 ﻿Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "PC Bakim - Sakir"
 $form.Size = New-Object System.Drawing.Size(980,760)
@@ -129,9 +130,12 @@ $buttons = @(
     if (Onay "Uygulama GitHub'dan guncellensin mi?") {
       try {
         $url = "https://raw.githubusercontent.com/zyrox033/pc-bakim/main/PC-Bakim.ps1"
-        $hedef = Join-Path $PSScriptRoot "PC-Bakim-yeni.ps1"
-        Invoke-WebRequest -Uri $url -OutFile $hedef -UseBasicParsing
-        Copy-Item $hedef (Join-Path $PSScriptRoot "PC-Bakim.ps1") -Force
+        $klasor = $PSScriptRoot
+        if (-not $klasor) { $klasor = Split-Path -Parent $MyInvocation.MyCommand.Path }
+        if (-not $klasor) { $klasor = (Get-Location).Path }
+        $hedef = Join-Path $klasor "PC-Bakim-yeni.ps1"
+        Invoke-WebRequest -Uri $url -OutFile $hedef -UseBasicParsing -Headers @{"Cache-Control"="no-cache"}
+        Copy-Item $hedef (Join-Path $klasor "PC-Bakim.ps1") -Force
         Remove-Item $hedef -Force
         Yaz "Guncelleme tamam. Uygulamayi kapatip tekrar ac."
       } catch { Yaz "Guncelleme hatasi: $($_.Exception.Message)" }
