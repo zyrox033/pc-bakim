@@ -1,0 +1,22 @@
+name: EXE Yap
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "PC-Bakim.ps1"
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ps2exe kur
+        shell: pwsh
+        run: Install-Module ps2exe -Scope CurrentUser -Force
+      - name: EXE olustur
+        shell: pwsh
+        run: Invoke-ps2exe -inputFile PC-Bakim.ps1 -outputFile PC-Bakim.exe -noConsole -title "PC Bakim" -description "Sakir'in PC bakim uygulamasi"
+      - name: EXE yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: PC-Bakim-EXE
+          path: PC-Bakim.exe
