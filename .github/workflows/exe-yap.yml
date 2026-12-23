@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "PC-Bakim.ps1"
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -20,3 +22,9 @@ jobs:
         with:
           name: PC-Bakim-EXE
           path: PC-Bakim.exe
+      - name: Release olustur
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: v1.0
+          files: PC-Bakim.exe
