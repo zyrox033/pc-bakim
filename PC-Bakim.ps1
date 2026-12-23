@@ -136,6 +136,9 @@ $buttons = @(
         Yaz "Guncelleme tamam. Uygulamayi kapatip tekrar ac."
       } catch { Yaz "Guncelleme hatasi: $($_.Exception.Message)" }
     }
+  }},
+  @{Text="PC'yi Yeniden Baslat"; X=656; Y=426; Action={
+    if (Onay "PC simdi yeniden baslatilsin mi? Acik islerini kaydet.") { Restart-Computer -Force }
   }}
 )
 
