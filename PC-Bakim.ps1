@@ -10,6 +10,26 @@ $form.BackColor = [System.Drawing.Color]::FromArgb(18,24,32)
 $form.ForeColor = [System.Drawing.Color]::FromArgb(245,240,230)
 $form.Font = New-Object System.Drawing.Font("Segoe UI",10)
 
+
+$menu = New-Object System.Windows.Forms.MenuStrip
+$menu.BackColor = [System.Drawing.Color]::FromArgb(18,24,32)
+$menu.ForeColor = [System.Drawing.Color]::FromArgb(245,240,230)
+$dosyaMenu = New-Object System.Windows.Forms.ToolStripMenuItem("Dosya")
+$ayarMenu = New-Object System.Windows.Forms.ToolStripMenuItem("Ayarlar")
+$dilMenu = New-Object System.Windows.Forms.ToolStripMenuItem("Dil")
+$yardimMenu = New-Object System.Windows.Forms.ToolStripMenuItem("Yardim")
+$menu.Items.AddRange(@($dosyaMenu,$ayarMenu,$dilMenu,$yardimMenu))
+$form.MainMenuStrip = $menu
+$form.Controls.Add($menu)
+
+$diller = @{
+  "Turkce" = @("PC Durumu","Uygulama Guncellemeleri","Hepsini Guncelle","Windows Update Ac","Surucu Durumu","Baslangic Programlari","Gecici Dosyalari Temizle","Disk Temizligi Ac","Geri Yukleme Noktasi","BIOS Bilgisi ve Guncelleme","Virus Tara","Arka Plan Uygulamalarini Kapat","Tam Virus Taramasi","Windows Guvenligi Ac","Gorev Yoneticisi","Uygulamayi Guncelle","Arka Plan Uygulamalarini Ac","PC'yi Yeniden Baslat")
+  "English" = @("PC Status","App Updates","Update All","Open Windows Update","Driver Status","Startup Programs","Clean Temp Files","Open Disk Cleanup","Restore Point","BIOS Info and Update","Scan for Viruses","Disable Background Apps","Full Virus Scan","Open Windows Security","Task Manager","Update This App","Enable Background Apps","Restart PC")
+  "Deutsch" = @("PC-Status","App-Updates","Alle aktualisieren","Windows Update offnen","Treiberstatus","Autostart-Programme","Temp-Dateien loschen","Datentragerbereinigung","Wiederherstellungspunkt","BIOS-Info und Update","Viren scannen","Hintergrund-Apps deaktivieren","Vollstandiger Virenscan","Windows-Sicherheit offnen","Task-Manager","App aktualisieren","Hintergrund-Apps aktivieren","PC neu starten")
+  "Francais" = @("Etat du PC","Mises a jour","Tout mettre a jour","Windows Update","Pilotes","Demarrage","Nettoyer les fichiers temporaires","Nettoyage de disque","Point de restauration","BIOS","Analyse antivirus","Desactiver les applications en arriere-plan","Analyse complete","Securite Windows","Gestionnaire des taches","Mettre a jour l'application","Activer les applications en arriere-plan","Redemarrer le PC")
+  "Espanol" = @("Estado del PC","Actualizaciones","Actualizar todo","Windows Update","Controladores","Programas de inicio","Limpiar temporales","Liberador de espacio","Punto de restauracion","BIOS","Buscar virus","Desactivar aplicaciones en segundo plano","Analisis completo","Seguridad de Windows","Administrador de tareas","Actualizar la aplicacion","Activar aplicaciones en segundo plano","Reiniciar PC")
+}
+
 $title = New-Object System.Windows.Forms.Label
 $title.Text = "PC BAKIM"
 $title.Font = New-Object System.Drawing.Font("Segoe UI",22,[System.Drawing.FontStyle]::Bold)
@@ -158,6 +178,33 @@ foreach ($b in $buttons) {
   $btn.Add_Click($b.Action)
   $form.Controls.Add($btn)
 }
+
+
+foreach ($dilAdi in @("Turkce","English","Deutsch","Francais","Espanol")) {
+  $item = New-Object System.Windows.Forms.ToolStripMenuItem($dilAdi)
+  $item.Tag = $dilAdi
+  $item.Add_Click({
+    $secilen = $this.Tag
+    $metinler = $diller[$secilen]
+    for ($i=0; $i -lt $form.Controls.Count; $i++) {}
+    $dugmeler = @($form.Controls | Where-Object { $_ -is [System.Windows.Forms.Button] })
+    for ($i=0; $i -lt [Math]::Min($dugmeler.Count,$metinler.Count); $i++) { $dugmeler[$i].Text = $metinler[$i] }
+    Yaz "Dil degisti: $secilen"
+  })
+  [void]$dilMenu.DropDownItems.Add($item)
+}
+$renkItem = New-Object System.Windows.Forms.ToolStripMenuItem("Renk: Turkuaz / Amber")
+$renkItem.Add_Click({
+  foreach ($c in $form.Controls) { if ($c -is [System.Windows.Forms.Button]) { $c.BackColor = [System.Drawing.Color]::FromArgb(245,176,65) } }
+  Yaz "Renk degisti."
+})
+[void]$ayarMenu.DropDownItems.Add($renkItem)
+$hakkindaItem = New-Object System.Windows.Forms.ToolStripMenuItem("Hakkinda")
+$hakkindaItem.Add_Click({ [System.Windows.Forms.MessageBox]::Show("PC Bakim - Sakir`nGitHub: zyrox033/pc-bakim","Hakkinda") | Out-Null })
+[void]$yardimMenu.DropDownItems.Add($hakkindaItem)
+$cikisItem = New-Object System.Windows.Forms.ToolStripMenuItem("Cikis")
+$cikisItem.Add_Click({ $form.Close() })
+[void]$dosyaMenu.DropDownItems.Add($cikisItem)
 
 Yaz "Hazir. Once PC Durumu ve Uygulama Guncellemeleri ile basla."
 [void]$form.ShowDialog()
