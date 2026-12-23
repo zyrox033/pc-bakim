@@ -373,7 +373,7 @@ foreach ($def in $buttonDefs) {
   $btn.FlatAppearance.BorderSize = 1
   $btn.TextAlign = "MiddleLeft"
   $btn.Padding = New-Object System.Windows.Forms.Padding(12, 0, 0, 0)
-  $btn.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::SemiBold)
+  $btn.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
   $btn.Cursor = [System.Windows.Forms.Cursors]::Hand
   $btn.Add_Click($def.Action)
 
